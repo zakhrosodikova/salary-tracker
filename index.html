@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Личный Финансовый Трекер</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Main container -->
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="app-header">
+      <h1>💰 Финансовый Трекер</h1>
+    </header>
+
+    <!-- Dashboard Section -->
+    <section class="dashboard" aria-label="Сводка за месяц" aria-live="polite">
+      <div class="dashboard-card balance">
+        <h3>Баланс</h3>
+        <p class="amount" id="balance-amount">0 ₽</p>
+      </div>
+      <div class="dashboard-card income">
+        <h3>Доходы</h3>
+        <p class="amount" id="income-amount">0 ₽</p>
+      </div>
+      <div class="dashboard-card expense">
+        <h3>Расходы</h3>
+        <p class="amount" id="expense-amount">0 ₽</p>
+      </div>
+    </section>
+
+    <!-- Add Transaction Form -->
+    <section class="add-transaction">
+      <h2>Добавить операцию</h2>
+      <form id="transaction-form">
+        <div class="form-group" role="radiogroup" aria-labelledby="type-label">
+          <span class="form-label" id="type-label">Тип операции</span>
+          <div class="radio-group">
+            <label>
+              <input type="radio" name="type" value="expense" checked>
+              Расход
+            </label>
+            <label>
+              <input type="radio" name="type" value="income">
+              Доход
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="amount">Сумма (₽)</label>
+          <input type="number" id="amount" name="amount" min="0.01" step="0.01" inputmode="decimal" required>
+        </div>
+
+        <div class="form-group">
+          <label for="category">Категория</label>
+          <select id="category" name="category" required>
+            <!-- Options populated dynamically based on type -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="date">Дата</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="note">Комментарий (необязательно)</label>
+          <input type="text" id="note" name="note" maxlength="100">
+        </div>
+
+        <button type="submit" class="btn-primary">Добавить</button>
+      </form>
+    </section>
+
+    <!-- Transactions History -->
+    <section class="transactions-history">
+      <div class="history-header">
+        <h2>История операций</h2>
+        <div class="filters">
+          <select id="month-filter" aria-label="Фильтр по месяцу">
+            <!-- Options populated dynamically -->
+          </select>
+          <select id="type-filter" aria-label="Фильтр по типу">
+            <option value="all">Все</option>
+            <option value="income">Доходы</option>
+            <option value="expense">Расходы</option>
+          </select>
+        </div>
+      </div>
+      <div id="transactions-list" class="transactions-list" aria-live="polite">
+        <!-- Transactions rendered here -->
+      </div>
+    </section>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

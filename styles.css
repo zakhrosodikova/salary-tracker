@@ -1,0 +1,361 @@
+:root {
+  /* Colors */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-income: #10b981;
+  --color-expense: #ef4444;
+  --color-bg: #f9fafb;
+  --color-card-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-text-secondary: #6b7280;
+  --color-border: #e5e7eb;
+
+  /* Darker shades for text: the base ones fail WCAG AA on white */
+  --color-income-text: #047857;
+  --color-expense-text: #b91c1c;
+
+  /* Spacing */
+  --spacing-xs: 0.5rem;
+  --spacing-sm: 1rem;
+  --spacing-md: 1.5rem;
+  --spacing-lg: 2rem;
+
+  /* Border radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+/* ===== Layout (mobile first) ===== */
+.app-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-md);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-sm);
+}
+
+.app-header {
+  text-align: center;
+}
+
+.app-header h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+/* ===== Dashboard ===== */
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.dashboard-card,
+.add-transaction,
+.transactions-history {
+  background: var(--color-card-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.dashboard-card {
+  padding: var(--spacing-md);
+  border-top: 4px solid var(--color-primary);
+}
+
+.dashboard-card.income {
+  border-top-color: var(--color-income);
+}
+
+.dashboard-card.expense {
+  border-top-color: var(--color-expense);
+}
+
+.dashboard-card h3 {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.dashboard-card .amount {
+  font-size: 1.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.income .amount,
+.amount.is-positive {
+  color: var(--color-income-text);
+}
+
+.expense .amount,
+.amount.is-negative {
+  color: var(--color-expense-text);
+}
+
+/* ===== Form ===== */
+.add-transaction,
+.transactions-history {
+  padding: var(--spacing-md);
+}
+
+#transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-group > label,
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.radio-group label {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  cursor: pointer;
+}
+
+.radio-group input {
+  accent-color: var(--color-primary);
+}
+
+input[type="number"],
+input[type="date"],
+input[type="text"],
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--spacing-xs) 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  min-height: 2.75rem;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--color-primary);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+  background: var(--color-primary-hover);
+}
+
+/* ===== History ===== */
+.history-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.filters select {
+  flex: 1 1 11rem;
+}
+
+.transactions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.transaction {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem var(--spacing-xs);
+  padding: 0.75rem;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-expense);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.transaction--income {
+  border-left-color: var(--color-income);
+}
+
+.transaction__icon {
+  font-size: 1.5rem;
+}
+
+.transaction__details {
+  overflow-wrap: anywhere;
+}
+
+.transaction__category {
+  font-weight: 600;
+}
+
+.transaction__meta {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+/* On narrow screens the amount goes under the details */
+.transaction__amount {
+  grid-column: 2;
+  grid-row: 2;
+  font-weight: 700;
+  color: var(--color-expense-text);
+  overflow-wrap: anywhere;
+}
+
+.transaction--income .transaction__amount {
+  color: var(--color-income-text);
+}
+
+.transaction__delete {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.5rem;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.transaction__delete:hover {
+  color: var(--color-expense-text);
+  background: var(--color-bg);
+}
+
+.empty-state {
+  padding: var(--spacing-lg) var(--spacing-sm);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* ===== Tablet ===== */
+@media (min-width: 768px) {
+  .app-container {
+    padding: var(--spacing-lg);
+  }
+
+  .app-header h1 {
+    font-size: 2rem;
+  }
+
+  .dashboard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dashboard-card .amount {
+    font-size: 1.5rem;
+  }
+
+  .history-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .transaction {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .transaction__amount {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .transaction__delete {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+/* ===== Desktop ===== */
+@media (min-width: 1024px) {
+  .app-container {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .app-header,
+  .dashboard {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-card .amount {
+    font-size: 2rem;
+  }
+}
+
+/* Delete button appears on hover only where hovering is possible */
+@media (min-width: 1024px) and (hover: hover) {
+  .transaction__delete {
+    opacity: 0;
+  }
+
+  .transaction:hover .transaction__delete,
+  .transaction__delete:focus-visible {
+    opacity: 1;
+  }
+}
