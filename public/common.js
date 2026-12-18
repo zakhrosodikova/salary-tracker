@@ -1,7 +1,8 @@
 'use strict';
 
 // 1. Constants and Configuration
-const STORAGE_KEY = 'finance_tracker_data';
+// Before the backend existed, data lived in localStorage; it is imported once
+const LEGACY_STORAGE_KEY = 'finance_tracker_data';
 
 const EXPENSE_CATEGORIES = [
   { id: 'housing', name: 'Аренда / Жильё', icon: '🏠' },
@@ -29,18 +30,6 @@ const state = {
 };
 
 // 3. Utility Functions
-function generateId() {
-  if (window.crypto?.randomUUID) {
-    return window.crypto.randomUUID();
-  }
-
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = char === 'x' ? random : (random % 4) + 8;
-    return value.toString(16);
-  });
-}
-
 function formatCurrency(amount) {
   const fractionDigits = Number.isInteger(amount) ? 0 : 2;
 
@@ -114,35 +103,93 @@ function isValidTransaction(item) {
   );
 }
 
-// 4. LocalStorage Functions
-function loadFromStorage() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+// 4. API Functions
+async function api(path, options = {}) {
+  const hasBody = options.body !== undefined;
+  const response = await fetch(path, {
+    method: options.method ?? 'GET',
+    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+    body: hasBody ? JSON.stringify(options.body) : undefined,
+  });
 
-    if (!Array.isArray(data)) {
-      throw new Error('Stored data is not an array');
+  if (response.status === 204) {
+    return null;
+  }
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(data?.error ?? `Ошибка сервера (${response.status})`);
+  }
+
+  return data;
+}
+
+async function migrateLegacyData() {
+  let raw = null;
+
+  try {
+    raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+  } catch (error) {
+    return;
+  }
+
+  if (!raw) {
+    return;
+  }
+
+  try {
+    const data = JSON.parse(raw);
+    const valid = Array.isArray(data) ? data.filter(isValidTransaction) : [];
+
+    if (valid.length > 0) {
+      await api('/api/transactions/import', { method: 'POST', body: { transactions: valid } });
     }
 
-    state.transactions = data.filter(isValidTransaction);
+    // Removed only after a successful import, so nothing is lost on failure
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch (error) {
-    console.warn('Failed to load data:', error);
-    state.transactions = [];
-    alert('Сохранённые данные повреждены и не были загружены.');
+    console.warn('Failed to import legacy data:', error);
   }
 }
 
-function saveToStorage() {
+function showError(message) {
+  const container = document.querySelector('.app-container');
+  let banner = document.getElementById('error-banner');
+
+  if (!banner) {
+    banner = createElement('p', 'error-banner');
+    banner.id = 'error-banner';
+    banner.setAttribute('role', 'alert');
+    container.prepend(banner);
+  }
+
+  banner.textContent = message;
+}
+
+// Returns true when transactions were loaded; on failure shows an error banner
+async function loadTransactions() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+    await migrateLegacyData();
+    state.transactions = await api('/api/transactions');
+    return true;
   } catch (error) {
-    if (error.name === 'QuotaExceededError') {
-      alert('Не удалось сохранить данные. Очистите хранилище.');
-    } else {
-      console.error('Failed to save data:', error);
-    }
+    console.error('Failed to load transactions:', error);
+    showError('Не удалось загрузить данные. Убедитесь, что сервер запущен (npm start).');
+    return false;
   }
 }
 
+async function createTransaction(data) {
+  const created = await api('/api/transactions', { method: 'POST', body: data });
+  state.transactions.push(created);
+  return created;
+}
+
+async function deleteTransaction(id) {
+  await api(`/api/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  state.transactions = state.transactions.filter((item) => item.id !== id);
+}
 
 // 5. Shared DOM and calculation helpers
 function createElement(tag, className, text) {
@@ -211,11 +258,16 @@ function createTransactionElement(transaction, onDelete) {
     'aria-label',
     `Удалить операцию: ${category}, ${formatCurrency(amount)}, ${formatDate(date)}`,
   );
-  deleteButton.addEventListener('click', () => {
-    if (confirm('Удалить операцию?')) {
-      state.transactions = state.transactions.filter((item) => item.id !== id);
-      saveToStorage();
+  deleteButton.addEventListener('click', async () => {
+    if (!confirm('Удалить операцию?')) {
+      return;
+    }
+
+    try {
+      await deleteTransaction(id);
       onDelete();
+    } catch (error) {
+      alert(`Не удалось удалить операцию: ${error.message}`);
     }
   });
 

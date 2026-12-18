@@ -126,8 +126,11 @@ function render() {
   renderMonthsChart();
 }
 
-function init() {
-  loadFromStorage();
+async function init() {
+  if (!(await loadTransactions())) {
+    return;
+  }
+
   const select = document.getElementById('month-filter');
   selectedMonth = populateMonthSelect(select, selectedMonth);
   render();

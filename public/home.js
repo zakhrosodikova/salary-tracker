@@ -22,7 +22,7 @@ function render() {
   );
 }
 
-function handleFormSubmit(event) {
+async function handleFormSubmit(event) {
   event.preventDefault();
 
   const form = event.target;
@@ -43,16 +43,12 @@ function handleFormSubmit(event) {
     return;
   }
 
-  state.transactions.push({
-    id: generateId(),
-    type,
-    amount,
-    category,
-    date,
-    note: data.get('note').trim(),
-    createdAt: new Date().toISOString(),
-  });
-  saveToStorage();
+  try {
+    await createTransaction({ type, amount, category, date, note: data.get('note').trim() });
+  } catch (error) {
+    alert(`Не удалось сохранить операцию: ${error.message}`);
+    return;
+  }
 
   form.reset();
   form.elements.date.value = getToday();
@@ -60,8 +56,11 @@ function handleFormSubmit(event) {
   render();
 }
 
-function init() {
-  loadFromStorage();
+async function init() {
+  if (!(await loadTransactions())) {
+    return;
+  }
+
   document.getElementById('date').value = getToday();
   populateCategories('expense');
   render();

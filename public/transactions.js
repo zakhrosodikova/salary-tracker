@@ -71,8 +71,11 @@ function resetFilters() {
   render();
 }
 
-function init() {
-  loadFromStorage();
+async function init() {
+  if (!(await loadTransactions())) {
+    return;
+  }
+
   populateMonthSelect(document.getElementById('month-filter'), filters.month, true);
   populateCategoryFilter();
   render();
