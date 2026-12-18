@@ -26,8 +26,6 @@ const INCOME_CATEGORIES = [
 // 2. State Management
 const state = {
   transactions: [],
-  currentMonth: getCurrentMonth(),
-  filterType: 'all',
 };
 
 // 3. Utility Functions
@@ -116,14 +114,6 @@ function isValidTransaction(item) {
   );
 }
 
-function getVisibleTransactions() {
-  return state.transactions.filter(
-    (item) =>
-      item.date.startsWith(state.currentMonth) &&
-      (state.filterType === 'all' || item.type === state.filterType),
-  );
-}
-
 // 4. LocalStorage Functions
 function loadFromStorage() {
   try {
@@ -153,7 +143,8 @@ function saveToStorage() {
   }
 }
 
-// 5. DOM Manipulation Functions
+
+// 5. Shared DOM and calculation helpers
 function createElement(tag, className, text) {
   const element = document.createElement(tag);
   element.className = className;
@@ -165,24 +156,38 @@ function createElement(tag, className, text) {
   return element;
 }
 
-function updateDashboard() {
-  // Sum in kopecks to avoid floating point errors (0.1 + 0.2)
+// Sum in kopecks to avoid floating point errors (0.1 + 0.2)
+function calcTotals(transactions) {
   const totals = { income: 0, expense: 0 };
-  getVisibleTransactions().forEach((item) => {
+  transactions.forEach((item) => {
     totals[item.type] += Math.round(item.amount * 100);
   });
 
-  const balance = (totals.income - totals.expense) / 100;
-  const balanceElement = document.getElementById('balance-amount');
-
-  balanceElement.textContent = formatCurrency(balance);
-  balanceElement.classList.toggle('is-positive', balance > 0);
-  balanceElement.classList.toggle('is-negative', balance < 0);
-  document.getElementById('income-amount').textContent = formatCurrency(totals.income / 100);
-  document.getElementById('expense-amount').textContent = formatCurrency(totals.expense / 100);
+  return {
+    income: totals.income / 100,
+    expense: totals.expense / 100,
+    balance: (totals.income - totals.expense) / 100,
+  };
 }
 
-function createTransactionElement(transaction) {
+function renderTotals(transactions) {
+  const totals = calcTotals(transactions);
+  const balanceElement = document.getElementById('balance-amount');
+
+  balanceElement.textContent = formatCurrency(totals.balance);
+  balanceElement.classList.toggle('is-positive', totals.balance > 0);
+  balanceElement.classList.toggle('is-negative', totals.balance < 0);
+  document.getElementById('income-amount').textContent = formatCurrency(totals.income);
+  document.getElementById('expense-amount').textContent = formatCurrency(totals.expense);
+}
+
+function sortByDateDesc(transactions) {
+  return [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)),
+  );
+}
+
+function createTransactionElement(transaction, onDelete) {
   const { id, type, amount, category, date, note } = transaction;
   const icon = getCategories(type).find((item) => item.name === category)?.icon ?? '📦';
   const sign = type === 'income' ? '+' : '−';
@@ -206,145 +211,47 @@ function createTransactionElement(transaction) {
     'aria-label',
     `Удалить операцию: ${category}, ${formatCurrency(amount)}, ${formatDate(date)}`,
   );
-  deleteButton.addEventListener('click', () => handleDeleteTransaction(id));
+  deleteButton.addEventListener('click', () => {
+    if (confirm('Удалить операцию?')) {
+      state.transactions = state.transactions.filter((item) => item.id !== id);
+      saveToStorage();
+      onDelete();
+    }
+  });
 
   element.append(iconElement, details, amountElement, deleteButton);
   return element;
 }
 
-function renderTransactions() {
-  const list = document.getElementById('transactions-list');
-  const transactions = getVisibleTransactions().sort(
-    (a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)),
-  );
-
+function renderTransactionList(listElement, transactions, emptyMessage, onDelete) {
   if (transactions.length === 0) {
-    const message = state.transactions.length === 0 ? 'Нет операций' : 'Нет операций за выбранный период';
-    list.replaceChildren(createElement('p', 'empty-state', message));
+    listElement.replaceChildren(createElement('p', 'empty-state', emptyMessage));
     return;
   }
 
   const fragment = document.createDocumentFragment();
-  transactions.forEach((item) => fragment.append(createTransactionElement(item)));
-  list.replaceChildren(fragment);
+  transactions.forEach((item) => fragment.append(createTransactionElement(item, onDelete)));
+  listElement.replaceChildren(fragment);
 }
 
-function populateCategories(type) {
-  const options = getCategories(type).map(
-    ({ name, icon }) => new Option(`${icon} ${name}`, name),
-  );
-  document.getElementById('category').replaceChildren(...options);
-}
-
-function populateMonthFilter() {
+// Months with data (newest first) plus the current one
+function getMonths() {
   const months = new Set(state.transactions.map((item) => item.date.slice(0, 7)));
   months.add(getCurrentMonth());
+  return [...months].sort().reverse();
+}
 
-  // The selected month disappears after its last transaction is deleted
-  if (!months.has(state.currentMonth)) {
-    state.currentMonth = getCurrentMonth();
+// Fills a month <select>; keeps `selected` if it still exists, else falls back
+function populateMonthSelect(select, selected, withAll = false) {
+  const months = getMonths();
+  const options = months.map((month) => new Option(formatMonth(month), month));
+
+  if (withAll) {
+    options.unshift(new Option('Всё время', 'all'));
   }
 
-  const options = [...months]
-    .sort()
-    .reverse()
-    .map((month) => new Option(formatMonth(month), month));
-  const select = document.getElementById('month-filter');
   select.replaceChildren(...options);
-  select.value = state.currentMonth;
+  const isKnown = selected === 'all' ? withAll : months.includes(selected);
+  select.value = isKnown ? selected : getCurrentMonth();
+  return select.value;
 }
-
-function render() {
-  updateDashboard();
-  renderTransactions();
-}
-
-// 6. Event Handlers
-function handleFormSubmit(event) {
-  event.preventDefault();
-
-  const form = event.target;
-  const data = new FormData(form);
-  const type = data.get('type');
-  const amount = Math.round(Number(data.get('amount')) * 100) / 100;
-  const category = data.get('category');
-  const date = data.get('date');
-
-  const isValid =
-    Number.isFinite(amount) &&
-    amount > 0 &&
-    getCategories(type).some((item) => item.name === category) &&
-    isValidDate(date);
-
-  if (!isValid) {
-    alert('Проверьте сумму, категорию и дату.');
-    return;
-  }
-
-  state.transactions.push({
-    id: generateId(),
-    type,
-    amount,
-    category,
-    date,
-    note: data.get('note').trim(),
-    createdAt: new Date().toISOString(),
-  });
-  saveToStorage();
-
-  form.reset();
-  form.elements.date.value = getToday();
-  populateCategories('expense');
-  populateMonthFilter();
-  render();
-}
-
-function handleDeleteTransaction(id) {
-  if (!confirm('Удалить операцию?')) {
-    return;
-  }
-
-  state.transactions = state.transactions.filter((item) => item.id !== id);
-  saveToStorage();
-  populateMonthFilter();
-  render();
-}
-
-function handleTypeChange(type) {
-  populateCategories(type);
-}
-
-function handleMonthFilterChange(month) {
-  state.currentMonth = month;
-  render();
-}
-
-function handleTypeFilterChange(type) {
-  state.filterType = type;
-  render();
-}
-
-// 7. Initialization
-function init() {
-  loadFromStorage();
-  document.getElementById('date').value = getToday();
-  populateCategories('expense');
-  populateMonthFilter();
-  render();
-
-  document.getElementById('transaction-form').addEventListener('submit', handleFormSubmit);
-  document
-    .getElementById('month-filter')
-    .addEventListener('change', (e) => handleMonthFilterChange(e.target.value));
-  document
-    .getElementById('type-filter')
-    .addEventListener('change', (e) => handleTypeFilterChange(e.target.value));
-  document.querySelectorAll('input[name="type"]').forEach((radio) => {
-    radio.addEventListener('change', (e) => handleTypeChange(e.target.value));
-  });
-
-  // The browser may restore the previous filter value on reload
-  document.getElementById('type-filter').value = state.filterType;
-}
-
-document.addEventListener('DOMContentLoaded', init);

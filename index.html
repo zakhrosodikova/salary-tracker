@@ -3,20 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Личный Финансовый Трекер</title>
+  <title>Главная — Личный Финансовый Трекер</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Main container -->
   <div class="app-container">
 
-    <!-- Header -->
     <header class="app-header">
       <h1>💰 Финансовый Трекер</h1>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a href="index.html" aria-current="page">Главная</a>
+        <a href="transactions.html">Операции</a>
+        <a href="analytics.html">Аналитика</a>
+      </nav>
     </header>
 
-    <!-- Dashboard Section -->
-    <section class="dashboard" aria-label="Сводка за месяц" aria-live="polite">
+    <!-- Dashboard: current month -->
+    <section class="dashboard" aria-label="Сводка за текущий месяц" aria-live="polite">
       <div class="dashboard-card balance">
         <h3>Баланс</h3>
         <p class="amount" id="balance-amount">0 ₽</p>
@@ -56,9 +59,7 @@
 
         <div class="form-group">
           <label for="category">Категория</label>
-          <select id="category" name="category" required>
-            <!-- Options populated dynamically based on type -->
-          </select>
+          <select id="category" name="category" required></select>
         </div>
 
         <div class="form-group">
@@ -75,28 +76,18 @@
       </form>
     </section>
 
-    <!-- Transactions History -->
+    <!-- Recent transactions -->
     <section class="transactions-history">
       <div class="history-header">
-        <h2>История операций</h2>
-        <div class="filters">
-          <select id="month-filter" aria-label="Фильтр по месяцу">
-            <!-- Options populated dynamically -->
-          </select>
-          <select id="type-filter" aria-label="Фильтр по типу">
-            <option value="all">Все</option>
-            <option value="income">Доходы</option>
-            <option value="expense">Расходы</option>
-          </select>
-        </div>
+        <h2>Последние операции</h2>
+        <a class="link-more" href="transactions.html">Все операции →</a>
       </div>
-      <div id="transactions-list" class="transactions-list" aria-live="polite">
-        <!-- Transactions rendered here -->
-      </div>
+      <div id="transactions-list" class="transactions-list" aria-live="polite"></div>
     </section>
 
   </div>
 
-  <script src="script.js"></script>
+  <script src="common.js"></script>
+  <script src="home.js"></script>
 </body>
 </html>

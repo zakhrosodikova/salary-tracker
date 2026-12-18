@@ -1,0 +1,118 @@
+'use strict';
+
+const MONTHS_IN_CHART = 6;
+let selectedMonth = getCurrentMonth();
+
+function shiftMonth(month, delta) {
+  const date = parseDate(`${month}-01`);
+  date.setMonth(date.getMonth() + delta);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getMonthTransactions(month) {
+  return state.transactions.filter((item) => item.date.startsWith(month));
+}
+
+// Returns [{ name, icon, total }] sorted by total, biggest first
+function groupByCategory(transactions, type) {
+  const totals = new Map();
+  transactions
+    .filter((item) => item.type === type)
+    .forEach((item) => {
+      totals.set(item.category, (totals.get(item.category) ?? 0) + Math.round(item.amount * 100));
+    });
+
+  return [...totals]
+    .map(([name, kopecks]) => ({
+      name,
+      icon: getCategories(type).find((category) => category.name === name)?.icon ?? '📦',
+      total: kopecks / 100,
+    }))
+    .sort((a, b) => b.total - a.total);
+}
+
+function renderBreakdown(containerId, transactions, type) {
+  const container = document.getElementById(containerId);
+  const rows = groupByCategory(transactions, type);
+
+  if (rows.length === 0) {
+    container.replaceChildren(createElement('p', 'empty-state', 'Нет данных за этот месяц'));
+    return;
+  }
+
+  const sum = rows.reduce((acc, row) => acc + row.total, 0);
+  const fragment = document.createDocumentFragment();
+
+  rows.forEach((row) => {
+    const percent = (row.total / sum) * 100;
+    const item = createElement('div', `bar bar--${type}`);
+
+    const label = createElement('div', 'bar__label');
+    label.append(
+      createElement('span', 'bar__name', `${row.icon} ${row.name}`),
+      createElement('span', 'bar__value', `${formatCurrency(row.total)} · ${Math.round(percent)}%`),
+    );
+
+    const track = createElement('div', 'bar__track');
+    const fill = createElement('div', 'bar__fill');
+    fill.style.width = `${percent}%`;
+    track.append(fill);
+
+    item.append(label, track);
+    fragment.append(item);
+  });
+
+  container.replaceChildren(fragment);
+}
+
+function renderMonthsChart() {
+  const months = Array.from({ length: MONTHS_IN_CHART }, (_, index) =>
+    shiftMonth(selectedMonth, index - (MONTHS_IN_CHART - 1)),
+  );
+  const data = months.map((month) => ({ month, ...calcTotals(getMonthTransactions(month)) }));
+  const max = Math.max(...data.flatMap((item) => [item.income, item.expense]), 0);
+
+  const chart = document.getElementById('months-chart');
+  const fragment = document.createDocumentFragment();
+
+  data.forEach((item) => {
+    const column = createElement('div', 'months-chart__column');
+    const bars = createElement('div', 'months-chart__bars');
+
+    ['income', 'expense'].forEach((type) => {
+      const bar = createElement('div', `months-chart__bar months-chart__bar--${type}`);
+      // Zero values stay a thin line so the column is still visible
+      bar.style.height = max > 0 ? `${(item[type] / max) * 100}%` : '0%';
+      bar.title = `${type === 'income' ? 'Доходы' : 'Расходы'}: ${formatCurrency(item[type])}`;
+      bars.append(bar);
+    });
+
+    column.append(bars, createElement('span', 'months-chart__label', formatMonth(item.month).split(' ')[0].slice(0, 3)));
+    fragment.append(column);
+  });
+
+  chart.replaceChildren(fragment);
+}
+
+function render() {
+  const transactions = getMonthTransactions(selectedMonth);
+
+  renderTotals(transactions);
+  renderBreakdown('expense-breakdown', transactions, 'expense');
+  renderBreakdown('income-breakdown', transactions, 'income');
+  renderMonthsChart();
+}
+
+function init() {
+  loadFromStorage();
+  const select = document.getElementById('month-filter');
+  selectedMonth = populateMonthSelect(select, selectedMonth);
+  render();
+
+  select.addEventListener('change', (e) => {
+    selectedMonth = e.target.value;
+    render();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
