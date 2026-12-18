@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Аналитика — Личный Финансовый Трекер</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <div class="app-container app-container--single">
 
     <header class="app-header">
-      <p class="app-header__brand">Money Tracker</p>
-      <h1>Аналитика</h1>
+      <div>
+        <p class="app-header__brand">Money Tracker</p>
+        <h1>Аналитика</h1>
+      </div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Включить тёмную тему">
+        <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+        <span class="theme-toggle__text">Тёмная</span>
+      </button>
     </header>
 
     <section class="filters-panel filters-panel--single" aria-label="Период">
@@ -62,7 +69,7 @@
   <nav class="main-nav" aria-label="Основная навигация">
     <a href="index.html"><span class="tab__icon" aria-hidden="true">🏠</span><span>Главная</span></a>
     <a href="transactions.html"><span class="tab__icon" aria-hidden="true">📋</span><span>Операции</span></a>
-    <a class="tab-add" href="index.html#add" aria-label="Добавить операцию">+</a>
+    <a class="tab-add" href="index.html#add" aria-label="Добавить операцию"><span aria-hidden="true">+</span><span class="tab-add__text">Добавить</span></a>
     <a href="analytics.html" aria-current="page"><span class="tab__icon" aria-hidden="true">📊</span><span>Аналитика</span></a>
   </nav>
 

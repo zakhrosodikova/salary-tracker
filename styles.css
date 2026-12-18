@@ -3,6 +3,8 @@
   --color-primary: #7c4dff;
   --color-primary-hover: #6a3de8;
   --color-primary-soft: #ede7ff;
+  --color-primary-text: #6a3de8;
+  --color-income-soft: #dcf7ec;
   --color-income: #12b886;
   --color-expense: #ef4444;
   --color-bg: #f3effb;
@@ -29,6 +31,29 @@
   /* Shadows */
   --shadow-sm: 0 1px 2px 0 rgba(60, 30, 120, 0.06);
   --shadow-md: 0 6px 20px -6px rgba(90, 50, 190, 0.2);
+  --shadow-nav: 0 -6px 24px -8px rgba(90, 50, 190, 0.25);
+
+  color-scheme: light;
+}
+
+/* ===== Dark theme (toggled by theme.js via data-theme) ===== */
+:root[data-theme="dark"] {
+  --color-primary-hover: #8f6bff;
+  --color-primary-soft: #2c2550;
+  --color-primary-text: #b7a0ff;
+  --color-income-soft: #12372c;
+  --color-income-text: #34d399;
+  --color-expense-text: #f87171;
+  --color-bg: #14121f;
+  --color-card-bg: #1e1b2e;
+  --color-text: #ece9f7;
+  --color-text-secondary: #a39fbd;
+  --color-border: #2e2a45;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 20px -6px rgba(0, 0, 0, 0.6);
+  --shadow-nav: 0 -6px 24px -8px rgba(0, 0, 0, 0.7);
+
+  color-scheme: dark;
 }
 
 *,
@@ -48,6 +73,7 @@ body {
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
+  transition: background-color 0.2s, color 0.2s;
 }
 
 /* ===== Layout: a single "phone" column on every screen ===== */
@@ -61,7 +87,37 @@ body {
 }
 
 .app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 0 0.25rem;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--color-primary-soft);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .app-header__brand {
@@ -69,7 +125,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .app-header h1 {
@@ -183,7 +239,7 @@ h2 {
   padding: 0.5rem;
   font-weight: 600;
   text-align: center;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   border-radius: 999px;
   cursor: pointer;
 }
@@ -249,7 +305,7 @@ a:focus-visible {
   padding: 0 var(--spacing-md);
   font: inherit;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: var(--color-primary-soft);
   border: 0;
   border-radius: 999px;
@@ -290,7 +346,7 @@ a:focus-visible {
 .link-more {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   text-decoration: none;
 }
 
@@ -332,7 +388,7 @@ a:focus-visible {
 }
 
 .transaction--income .transaction__icon {
-  background: #dcf7ec;
+  background: var(--color-income-soft);
 }
 
 .transaction__details {
@@ -543,7 +599,7 @@ a:focus-visible {
   padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
   background: var(--color-card-bg);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: 0 -6px 24px -8px rgba(90, 50, 190, 0.25);
+  box-shadow: var(--shadow-nav);
 }
 
 .main-nav a {
@@ -566,7 +622,11 @@ a:focus-visible {
 }
 
 .main-nav a[aria-current="page"] {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.tab-add__text {
+  display: none;
 }
 
 .main-nav a[aria-current="page"] .tab__icon {
@@ -593,8 +653,143 @@ a:focus-visible {
   background: var(--color-primary-hover);
 }
 
+/* ===== Tablet ===== */
 @media (min-width: 768px) {
   .app-container {
+    max-width: 48rem;
     padding-top: var(--spacing-lg);
+  }
+
+  .dashboard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dashboard-card.balance {
+    grid-column: auto;
+  }
+
+  .dashboard-card .amount,
+  .dashboard-card.balance .amount {
+    font-size: 1.5rem;
+  }
+
+  .filters-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panel--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===== Desktop browser: top menu bar and wide multi-column pages ===== */
+@media (min-width: 1024px) {
+  .app-container {
+    max-width: 75rem;
+    padding: 6rem var(--spacing-lg) var(--spacing-lg);
+    gap: var(--spacing-md);
+  }
+
+  .app-header h1 {
+    font-size: 2rem;
+  }
+
+  /* Tab bar moves to the top and turns into a menu */
+  .main-nav {
+    top: 0;
+    bottom: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+    max-width: none;
+    padding: 0.75rem var(--spacing-lg);
+    border-radius: 0;
+    box-shadow: var(--shadow-md);
+  }
+
+  .main-nav a {
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0.5rem var(--spacing-sm);
+    font-size: 0.9375rem;
+    border-radius: 999px;
+  }
+
+  .main-nav a:hover {
+    background: var(--color-primary-soft);
+  }
+
+  .main-nav a[aria-current="page"] {
+    background: var(--color-primary-soft);
+  }
+
+  .tab__icon {
+    font-size: 1.125rem;
+  }
+
+  .main-nav .tab-add {
+    order: 5;
+    width: auto;
+    height: auto;
+    margin: 0 0 0 var(--spacing-sm);
+    padding: 0.5rem var(--spacing-md);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    border-width: 0;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+
+  .main-nav .tab-add:hover {
+    background: var(--color-primary-hover);
+  }
+
+  .tab-add__text {
+    display: inline;
+  }
+
+  /* Home: summary on top, form on the left, recent operations on the right */
+  .app-container:not(.app-container--single) {
+    grid-template-columns: 24rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .app-header,
+  .dashboard,
+  .filters-panel {
+    grid-column: 1 / -1;
+  }
+
+  .app-container--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Operations: all filters in one row */
+  .filters-panel:not(.filters-panel--single) {
+    grid-template-columns: 1fr 1fr 1fr 1.4fr auto;
+  }
+
+  .filters-panel > :nth-child(3),
+  .filters-panel > :nth-child(4),
+  .filters-panel > .btn-secondary {
+    grid-column: auto;
+  }
+
+  .filters-panel--single {
+    grid-template-columns: minmax(0, 20rem);
+  }
+
+  .dashboard-card .amount,
+  .dashboard-card.balance .amount {
+    font-size: 2rem;
+  }
+
+  .transactions-list {
+    max-height: none;
   }
 }
