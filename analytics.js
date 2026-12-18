@@ -1,6 +1,7 @@
 'use strict';
 
 const MONTHS_IN_CHART = 6;
+const CHART_COLORS = ['#7c4dff', '#ff9f1c', '#e91e8c', '#12b886', '#3b82f6', '#d6c9a8', '#9ca3af', '#14b8a6'];
 let selectedMonth = getCurrentMonth();
 
 function shiftMonth(month, delta) {
@@ -31,6 +32,27 @@ function groupByCategory(transactions, type) {
     .sort((a, b) => b.total - a.total);
 }
 
+function createDonut(rows, sum) {
+  // Builds conic-gradient stops: each category gets a slice proportional to its share
+  let start = 0;
+  const stops = rows.map((row, index) => {
+    const end = start + (row.total / sum) * 100;
+    const stop = `${CHART_COLORS[index % CHART_COLORS.length]} ${start}% ${end}%`;
+    start = end;
+    return stop;
+  });
+
+  const donut = createElement('div', 'donut');
+  donut.style.background = `conic-gradient(${stops.join(', ')})`;
+  donut.setAttribute('role', 'img');
+  donut.setAttribute('aria-label', 'Диаграмма по категориям');
+
+  const center = createElement('div', 'donut__center');
+  center.append(createElement('span', 'donut__caption', 'Всего'), createElement('strong', 'donut__sum', formatCurrency(sum)));
+  donut.append(center);
+  return donut;
+}
+
 function renderBreakdown(containerId, transactions, type) {
   const container = document.getElementById(containerId);
   const rows = groupByCategory(transactions, type);
@@ -41,11 +63,12 @@ function renderBreakdown(containerId, transactions, type) {
   }
 
   const sum = rows.reduce((acc, row) => acc + row.total, 0);
-  const fragment = document.createDocumentFragment();
+  const list = createElement('div', 'bars');
 
-  rows.forEach((row) => {
+  rows.forEach((row, index) => {
     const percent = (row.total / sum) * 100;
-    const item = createElement('div', `bar bar--${type}`);
+    const item = createElement('div', 'bar');
+    item.style.setProperty('--bar-color', CHART_COLORS[index % CHART_COLORS.length]);
 
     const label = createElement('div', 'bar__label');
     label.append(
@@ -59,10 +82,10 @@ function renderBreakdown(containerId, transactions, type) {
     track.append(fill);
 
     item.append(label, track);
-    fragment.append(item);
+    list.append(item);
   });
 
-  container.replaceChildren(fragment);
+  container.replaceChildren(createDonut(rows, sum), list);
 }
 
 function renderMonthsChart() {

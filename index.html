@@ -10,12 +10,8 @@
   <div class="app-container">
 
     <header class="app-header">
-      <h1>💰 Финансовый Трекер</h1>
-      <nav class="main-nav" aria-label="Основная навигация">
-        <a href="index.html" aria-current="page">Главная</a>
-        <a href="transactions.html">Операции</a>
-        <a href="analytics.html">Аналитика</a>
-      </nav>
+      <p class="app-header__brand">Money Tracker</p>
+      <h1>Главная</h1>
     </header>
 
     <!-- Dashboard: current month -->
@@ -35,7 +31,7 @@
     </section>
 
     <!-- Add Transaction Form -->
-    <section class="add-transaction">
+    <section class="add-transaction" id="add">
       <h2>Добавить операцию</h2>
       <form id="transaction-form">
         <div class="form-group" role="radiogroup" aria-labelledby="type-label">
@@ -86,6 +82,13 @@
     </section>
 
   </div>
+
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="index.html" aria-current="page"><span class="tab__icon" aria-hidden="true">🏠</span><span>Главная</span></a>
+    <a href="transactions.html"><span class="tab__icon" aria-hidden="true">📋</span><span>Операции</span></a>
+    <a class="tab-add" href="index.html#add" aria-label="Добавить операцию">+</a>
+    <a href="analytics.html"><span class="tab__icon" aria-hidden="true">📊</span><span>Аналитика</span></a>
+  </nav>
 
   <script src="common.js"></script>
   <script src="home.js"></script>

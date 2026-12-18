@@ -10,12 +10,8 @@
   <div class="app-container app-container--single">
 
     <header class="app-header">
-      <h1>💰 Финансовый Трекер</h1>
-      <nav class="main-nav" aria-label="Основная навигация">
-        <a href="index.html">Главная</a>
-        <a href="transactions.html" aria-current="page">Операции</a>
-        <a href="analytics.html">Аналитика</a>
-      </nav>
+      <p class="app-header__brand">Money Tracker</p>
+      <h1>Операции</h1>
     </header>
 
     <section class="filters-panel" aria-label="Фильтры">
@@ -66,6 +62,13 @@
     </section>
 
   </div>
+
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="index.html"><span class="tab__icon" aria-hidden="true">🏠</span><span>Главная</span></a>
+    <a href="transactions.html" aria-current="page"><span class="tab__icon" aria-hidden="true">📋</span><span>Операции</span></a>
+    <a class="tab-add" href="index.html#add" aria-label="Добавить операцию">+</a>
+    <a href="analytics.html"><span class="tab__icon" aria-hidden="true">📊</span><span>Аналитика</span></a>
+  </nav>
 
   <script src="common.js"></script>
   <script src="transactions.js"></script>

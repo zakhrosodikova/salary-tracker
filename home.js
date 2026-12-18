@@ -66,6 +66,11 @@ function init() {
   populateCategories('expense');
   render();
 
+  // The "+" button in the tab bar leads here as index.html#add
+  if (location.hash === '#add') {
+    document.getElementById('amount').focus();
+  }
+
   document.getElementById('transaction-form').addEventListener('submit', handleFormSubmit);
   document.querySelectorAll('input[name="type"]').forEach((radio) => {
     radio.addEventListener('change', (e) => populateCategories(e.target.value));

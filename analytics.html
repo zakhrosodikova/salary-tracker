@@ -10,12 +10,8 @@
   <div class="app-container app-container--single">
 
     <header class="app-header">
-      <h1>💰 Финансовый Трекер</h1>
-      <nav class="main-nav" aria-label="Основная навигация">
-        <a href="index.html">Главная</a>
-        <a href="transactions.html">Операции</a>
-        <a href="analytics.html" aria-current="page">Аналитика</a>
-      </nav>
+      <p class="app-header__brand">Money Tracker</p>
+      <h1>Аналитика</h1>
     </header>
 
     <section class="filters-panel filters-panel--single" aria-label="Период">
@@ -43,12 +39,12 @@
     <div class="analytics-grid">
       <section class="panel">
         <h2>Расходы по категориям</h2>
-        <div id="expense-breakdown" class="bars" aria-live="polite"></div>
+        <div id="expense-breakdown" aria-live="polite"></div>
       </section>
 
       <section class="panel">
         <h2>Доходы по категориям</h2>
-        <div id="income-breakdown" class="bars" aria-live="polite"></div>
+        <div id="income-breakdown" aria-live="polite"></div>
       </section>
 
       <section class="panel panel--wide">
@@ -62,6 +58,13 @@
     </div>
 
   </div>
+
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="index.html"><span class="tab__icon" aria-hidden="true">🏠</span><span>Главная</span></a>
+    <a href="transactions.html"><span class="tab__icon" aria-hidden="true">📋</span><span>Операции</span></a>
+    <a class="tab-add" href="index.html#add" aria-label="Добавить операцию">+</a>
+    <a href="analytics.html" aria-current="page"><span class="tab__icon" aria-hidden="true">📊</span><span>Аналитика</span></a>
+  </nav>
 
   <script src="common.js"></script>
   <script src="analytics.js"></script>
