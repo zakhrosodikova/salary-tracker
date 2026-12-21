@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+const { createClient } = require('@libsql/client');
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS transactions (
@@ -17,12 +17,20 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
 `;
 
+const INSERT_SQL = `
+  INSERT OR IGNORE INTO transactions (id, type, amount_cents, category, date, note, created_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+`;
+
+// Rows per batch: keeps a single request to Turso small
+const BATCH_SIZE = 500;
+
 // Money is stored as integer kopecks and converted at the API boundary
 function toApi(row) {
   return {
     id: row.id,
     type: row.type,
-    amount: row.amount_cents / 100,
+    amount: Number(row.amount_cents) / 100,
     category: row.category,
     date: row.date,
     note: row.note,
@@ -30,45 +38,48 @@ function toApi(row) {
   };
 }
 
-function createRepository(file) {
-  if (file !== ':memory:') {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+function toInsertArgs(item) {
+  return [item.id, item.type, item.amountCents, item.category, item.date, item.note, item.createdAt];
+}
+
+// config: { url, authToken }
+//   url: "libsql://<db>-<org>.turso.io" (Turso) or "file:data/tracker.db" / ":memory:" (local)
+async function createRepository({ url, authToken }) {
+  if (url.startsWith('file:')) {
+    const file = url.slice('file:'.length);
+    if (file && file !== ':memory:') {
+      fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+    }
   }
 
-  const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec(SCHEMA);
-
-  const insertStatement = db.prepare(
-    `INSERT OR IGNORE INTO transactions (id, type, amount_cents, category, date, note, created_at)
-     VALUES (:id, :type, :amountCents, :category, :date, :note, :createdAt)`,
-  );
-  const deleteStatement = db.prepare('DELETE FROM transactions WHERE id = ?');
+  const client = createClient({ url, authToken });
+  await client.executeMultiple(SCHEMA);
 
   return {
     // filters: { month, type, category, search } — all optional
-    list(filters = {}) {
+    async list(filters = {}) {
       const conditions = [];
-      const params = [];
+      const args = [];
 
       if (filters.month) {
         conditions.push('date LIKE ?');
-        params.push(`${filters.month}%`);
+        args.push(`${filters.month}%`);
       }
       if (filters.type) {
         conditions.push('type = ?');
-        params.push(filters.type);
+        args.push(filters.type);
       }
       if (filters.category) {
         conditions.push('category = ?');
-        params.push(filters.category);
+        args.push(filters.category);
       }
 
       const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-      let rows = db
-        .prepare(`SELECT * FROM transactions ${where} ORDER BY date DESC, created_at DESC`)
-        .all(...params)
-        .map(toApi);
+      const result = await client.execute({
+        sql: `SELECT * FROM transactions ${where} ORDER BY date DESC, created_at DESC`,
+        args,
+      });
+      let rows = result.rows.map(toApi);
 
       // SQLite LOWER() only handles ASCII, so Cyrillic search is done here
       if (filters.search) {
@@ -80,31 +91,35 @@ function createRepository(file) {
     },
 
     // Returns true when a new row was inserted (false for a duplicate id)
-    insert(transaction) {
-      return insertStatement.run(transaction).changes > 0;
+    async insert(item) {
+      const result = await client.execute({ sql: INSERT_SQL, args: toInsertArgs(item) });
+      return result.rowsAffected > 0;
     },
 
-    // Inserts many rows atomically, returns how many were new
-    insertMany(transactions) {
-      db.exec('BEGIN');
-      try {
-        const inserted = transactions.filter((item) => insertStatement.run(item).changes > 0).length;
-        db.exec('COMMIT');
-        return inserted;
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
+    // Inserts many rows (each batch is one atomic transaction), returns how many were new
+    async insertMany(items) {
+      let inserted = 0;
+
+      for (let start = 0; start < items.length; start += BATCH_SIZE) {
+        const statements = items
+          .slice(start, start + BATCH_SIZE)
+          .map((item) => ({ sql: INSERT_SQL, args: toInsertArgs(item) }));
+        const results = await client.batch(statements, 'write');
+        inserted += results.reduce((sum, result) => sum + result.rowsAffected, 0);
       }
+
+      return inserted;
     },
 
-    remove(id) {
-      return deleteStatement.run(id).changes > 0;
+    async remove(id) {
+      const result = await client.execute({ sql: 'DELETE FROM transactions WHERE id = ?', args: [id] });
+      return result.rowsAffected > 0;
     },
 
     close() {
-      db.close();
+      client.close();
     },
   };
 }
 
-module.exports = { createRepository, toApi };
+module.exports = { createRepository };

@@ -1,15 +1,19 @@
 {
   "name": "salary-tracker",
   "version": "1.0.0",
-  "description": "Personal finance tracker: static frontend + Node.js API + SQLite",
+  "description": "Personal finance tracker: static frontend + Node.js API + SQLite / Turso (libSQL)",
   "private": true,
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
-    "test": "node --test test/"
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env server/index.js",
+    "test": "node --test test/",
+    "migrate:turso": "node --env-file-if-exists=.env scripts/migrate-to-turso.js"
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
   }
 }

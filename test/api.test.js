@@ -9,7 +9,7 @@ let server;
 let baseUrl;
 
 test.before(async () => {
-  server = createApp(createRepository(':memory:'));
+  server = createApp(await createRepository({ url: 'file::memory:' }));
   await new Promise((resolve) => server.listen(0, resolve));
   baseUrl = `http://localhost:${server.address().port}`;
 });
@@ -137,4 +137,17 @@ test('serves static files and never files outside public/', async () => {
   assert.equal((await fetch(`${baseUrl}/server/db.js`)).status, 404);
   assert.equal((await fetch(`${baseUrl}/..%2Fserver%2Fdb.js`)).status, 404);
   assert.equal((await fetch(`${baseUrl}/api/unknown`)).status, 404);
+});
+
+test('database config: local file by default, Turso needs a token', () => {
+  const { getDatabaseConfig } = require('../server/config');
+
+  const local = getDatabaseConfig({});
+  assert.equal(local.isRemote, false);
+  assert.match(local.url, /^file:.*tracker\.db$/);
+
+  const remote = getDatabaseConfig({ TURSO_DATABASE_URL: 'libsql://db-org.turso.io', TURSO_AUTH_TOKEN: 'token' });
+  assert.deepEqual(remote, { url: 'libsql://db-org.turso.io', authToken: 'token', isRemote: true });
+
+  assert.throws(() => getDatabaseConfig({ TURSO_DATABASE_URL: 'libsql://db-org.turso.io' }), /TURSO_AUTH_TOKEN/);
 });

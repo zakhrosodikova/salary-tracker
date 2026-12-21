@@ -115,7 +115,7 @@ async function handleApi(req, res, url, repository) {
   const idMatch = pathname.match(/^\/api\/transactions\/([\w-]{1,64})$/);
 
   if (pathname === '/api/transactions' && req.method === 'GET') {
-    return sendJson(res, 200, repository.list(parseFilters(url.searchParams)));
+    return sendJson(res, 200, await repository.list(parseFilters(url.searchParams)));
   }
 
   if (pathname === '/api/transactions' && req.method === 'POST') {
@@ -125,7 +125,7 @@ async function handleApi(req, res, url, repository) {
     }
 
     const row = toRow(value, crypto.randomUUID(), new Date().toISOString());
-    repository.insert(row);
+    await repository.insert(row);
     return sendJson(res, 201, toResponse(row));
   }
 
@@ -149,12 +149,12 @@ async function handleApi(req, res, url, repository) {
     return sendJson(res, 200, {
       received: body.transactions.length,
       valid: rows.length,
-      imported: repository.insertMany(rows),
+      imported: await repository.insertMany(rows),
     });
   }
 
   if (idMatch && req.method === 'DELETE') {
-    if (!repository.remove(idMatch[1])) {
+    if (!(await repository.remove(idMatch[1]))) {
       throw new HttpError(404, 'Операция не найдена.');
     }
     res.writeHead(204);
