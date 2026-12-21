@@ -3,7 +3,7 @@
 **Демо: https://salary-tracker-swart.vercel.app**
 
 Личный финансовый трекер: статический фронтенд (`public/`) + Node.js API + база SQLite.
-База — либо локальный файл (по умолчанию), либо облачная [Turso](https://turso.tech) (libSQL).
+База — локальный файл SQLite (разработка) или облачная [Turso](https://turso.tech) (production на Vercel).
 Нужен Node.js ≥ 22.13.
 
 ## Запуск локально
@@ -19,35 +19,29 @@ npm start
 
 | Переменная            | Описание                                                        |
 |-----------------------|-----------------------------------------------------------------|
-| `TURSO_DATABASE_URL`  | URL базы Turso (`libsql://...`). Если пусто — локальный файл     |
-| `TURSO_AUTH_TOKEN`    | Токен доступа к базе Turso (обязателен вместе с URL)            |
+| `TURSO_DATABASE_URL`  | Только production: URL базы Turso (`libsql://...`). Локально не задавать |
+| `TURSO_AUTH_TOKEN`    | Только production: токен Turso (обязателен вместе с URL)        |
 | `PORT`                | Порт сервера, по умолчанию 3000                                 |
 | `TRUST_PROXY`         | `true` за обратным прокси (берёт IP из `X-Forwarded-For`)       |
 | `DB_FILE`             | Путь к локальной базе (только без `TURSO_DATABASE_URL`)         |
 
 Тесты: `npm test`.
 
-## Подключение Turso
+## Turso (только для production)
 
-1. Откройте https://app.turso.tech и войдите (например, через GitHub).
-2. Нажмите **Create Database**, введите имя (например, `finance-tracker`), выберите ближайший регион, создайте.
-3. На странице базы скопируйте **URL** вида `libsql://finance-tracker-<ваш-логин>.turso.io`.
-4. На той же странице нажмите **Generate Token** (создание токена доступа), оставьте права на чтение и запись и скопируйте токен — он показывается один раз.
-5. В папке проекта скопируйте `.env.example` в `.env` и вставьте значения:
-   ```
-   TURSO_DATABASE_URL=libsql://finance-tracker-<ваш-логин>.turso.io
-   TURSO_AUTH_TOKEN=<токен>
-   ```
-6. (Необязательно) Перенесите существующие данные из `data/tracker.db` в Turso:
-   ```powershell
-   npm run migrate:turso
-   ```
-   Скрипт можно запускать повторно — дубликаты пропускаются.
-7. Запустите `npm start` — в логе появится `Database: Turso (...)`. Таблица создаётся автоматически.
+Локально приложение **не** подключается к Turso: без переменных `TURSO_*` используется файл `data/tracker.db`.
+Облачная база [Turso](https://turso.tech) (libSQL) нужна только на хостинге, где нет постоянной файловой системы:
+`TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN` задаются в настройках проекта на Vercel
+(Settings → Environment Variables) и **не** добавляются в локальный `.env`.
 
-Файл `.env` в git не попадает. На хостинге (Render, Railway, VPS и т.п.) задайте те же переменные
-`TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN` в настройках окружения, команда запуска — `npm start`.
-Это обычный Node.js-сервер, для serverless-платформ (например, Vercel) его нужно адаптировать.
+Чтобы разово перенести локальную базу в Turso, передайте переменные только на время команды:
+
+```powershell
+$env:TURSO_DATABASE_URL = "libsql://<db>-<org>.turso.io"
+$env:TURSO_AUTH_TOKEN = "<токен>"
+npm run migrate:turso
+Remove-Item Env:TURSO_DATABASE_URL, Env:TURSO_AUTH_TOKEN
+```
 
 ## Деплой на Vercel
 
