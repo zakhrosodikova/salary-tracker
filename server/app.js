@@ -338,13 +338,13 @@ function serveStatic(req, res, url) {
 }
 
 // options: { rateLimit: { limit, windowMs }, trustProxy }
-function createApp(repository, options = {}) {
+function createHandler(repository, options = {}) {
   const context = {
     limiter: createRateLimiter(options.rateLimit ?? { limit: 20, windowMs: 15 * 60 * 1000 }),
     trustProxy: Boolean(options.trustProxy),
   };
 
-  return http.createServer(async (req, res) => {
+  return async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
 
@@ -367,7 +367,12 @@ function createApp(repository, options = {}) {
       console.error(error);
       sendJson(res, 500, { error: 'Внутренняя ошибка сервера.' });
     }
-  });
+  };
 }
 
-module.exports = { createApp };
+// Long-running server (npm start, tests). On Vercel the handler is used directly, see api/index.js
+function createApp(repository, options = {}) {
+  return http.createServer(createHandler(repository, options));
+}
+
+module.exports = { createApp, createHandler };

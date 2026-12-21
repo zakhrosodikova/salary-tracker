@@ -1,5 +1,7 @@
 # Money Tracker
 
+**Демо: https://salary-tracker-ten-dun.vercel.app**
+
 Личный финансовый трекер: статический фронтенд (`public/`) + Node.js API + база SQLite.
 База — либо локальный файл (по умолчанию), либо облачная [Turso](https://turso.tech) (libSQL).
 Нужен Node.js ≥ 22.13.
@@ -46,6 +48,22 @@ npm start
 Файл `.env` в git не попадает. На хостинге (Render, Railway, VPS и т.п.) задайте те же переменные
 `TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN` в настройках окружения, команда запуска — `npm start`.
 Это обычный Node.js-сервер, для serverless-платформ (например, Vercel) его нужно адаптировать.
+
+## Деплой на Vercel
+
+Проект уже настроен для Vercel: статика из `public/` раздаётся CDN, а все запросы `/api/*`
+обрабатывает одна функция `api/index.js` (тот же код, что и в `npm start`). Настройки — в `vercel.json`.
+
+```powershell
+vercel link
+vercel env add TURSO_DATABASE_URL production
+vercel env add TURSO_AUTH_TOKEN production --sensitive
+vercel deploy --prod
+```
+
+Переменные `TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN` обязательны: на Vercel нет постоянной файловой системы,
+поэтому локальный SQLite-файл там не работает. Лимит попыток входа хранится в памяти функции и
+действует в пределах одного экземпляра.
 
 ## Аккаунты
 
