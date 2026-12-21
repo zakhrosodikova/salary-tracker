@@ -22,6 +22,17 @@ function getHandler() {
   return handlerPromise;
 }
 
+// Names of missing settings are safe to show (values are never included)
+function describeStartupProblem() {
+  const missing = ['TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN'].filter((name) => !process.env[name]?.trim());
+
+  if (missing.length > 0) {
+    return `Не заданы переменные окружения: ${missing.join(', ')}. Добавьте их в Vercel и сделайте Redeploy.`;
+  }
+
+  return 'Не удалось подключиться к базе данных. Проверьте URL и токен Turso (подробности в логах функции).';
+}
+
 module.exports = async (req, res) => {
   try {
     const handler = await getHandler();
@@ -30,6 +41,6 @@ module.exports = async (req, res) => {
     console.error('Startup failure:', error.message);
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({ error: 'Сервер не настроен. Проверьте переменные окружения.' }));
+    res.end(JSON.stringify({ error: describeStartupProblem() }));
   }
 };
