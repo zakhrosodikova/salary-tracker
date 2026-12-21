@@ -1,6 +1,6 @@
 # Money Tracker
 
-**Демо: https://salary-tracker-ten-dun.vercel.app**
+**Демо: https://salary-tracker-swart.vercel.app**
 
 Личный финансовый трекер: статический фронтенд (`public/`) + Node.js API + база SQLite.
 База — либо локальный файл (по умолчанию), либо облачная [Turso](https://turso.tech) (libSQL).
