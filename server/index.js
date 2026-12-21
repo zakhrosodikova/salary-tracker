@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT) || 3000;
 async function main() {
   const config = getDatabaseConfig();
   const repository = await createRepository(config);
-  const server = createApp(repository);
+  const server = createApp(repository, { trustProxy: process.env.TRUST_PROXY === 'true' });
 
   server.listen(PORT, () => {
     console.log(`Finance tracker: http://localhost:${PORT}`);

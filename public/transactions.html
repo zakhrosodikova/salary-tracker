@@ -15,10 +15,14 @@
         <p class="app-header__brand">Money Tracker</p>
         <h1>Операции</h1>
       </div>
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Включить тёмную тему">
-        <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
-        <span class="theme-toggle__text">Тёмная</span>
-      </button>
+      <div class="app-header__actions">
+        <span class="user-chip" id="user-email"></span>
+        <button type="button" class="btn-logout" id="logout-button">Выйти</button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Включить тёмную тему">
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__text">Тёмная</span>
+        </button>
+      </div>
     </header>
 
     <section class="filters-panel" aria-label="Фильтры">

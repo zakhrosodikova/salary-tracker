@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — Личный Финансовый Трекер</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <div class="app-container app-container--auth">
+
+    <header class="app-header">
+      <div>
+        <p class="app-header__brand">Money Tracker</p>
+        <h1>Регистрация</h1>
+      </div>
+      <div class="app-header__actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Включить тёмную тему">
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__text">Тёмная</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="auth-card">
+      <form id="auth-form" data-mode="register" novalidate>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" maxlength="254" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Пароль (от 8 символов)</label>
+          <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </div>
+        <div class="form-group">
+          <label for="password-confirm">Повторите пароль</label>
+          <input type="password" id="password-confirm" name="passwordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </div>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn-primary" id="submit-button">Создать аккаунт</button>
+      </form>
+      <p class="auth-switch">Уже есть аккаунт? <a href="login.html">Войти</a></p>
+    </section>
+
+  </div>
+
+  <script src="auth.js"></script>
+</body>
+</html>

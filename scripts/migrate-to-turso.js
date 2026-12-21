@@ -38,7 +38,7 @@ async function main() {
   }));
 
   const repository = await createRepository(target);
-  const inserted = await repository.insertMany(items);
+  const inserted = await repository.insertMany(null, items); // no owner yet: the first registered account adopts them
   repository.close();
 
   console.log(`Source: ${source}`);

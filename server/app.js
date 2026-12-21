@@ -6,6 +6,20 @@ const path = require('node:path');
 const http = require('node:http');
 const { getCategories } = require('./categories');
 const { validateTransaction, isValidMonth } = require('./validation');
+const {
+  SESSION_COOKIE,
+  SESSION_TTL_MS,
+  hashPassword,
+  verifyPassword,
+  getDummyHash,
+  hashToken,
+  createSessionToken,
+  parseCookies,
+  buildSessionCookie,
+  buildClearCookie,
+  validateCredentials,
+  createRateLimiter,
+} = require('./auth');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -27,12 +41,13 @@ class HttpError extends Error {
   }
 }
 
-function sendJson(res, status, payload) {
+function sendJson(res, status, payload, headers = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
     'Cache-Control': 'no-store',
+    ...headers,
   });
   res.end(body);
 }
@@ -110,12 +125,134 @@ function parseFilters(searchParams) {
   return filters;
 }
 
-async function handleApi(req, res, url, repository) {
+function isSecureRequest(req) {
+  return Boolean(req.socket.encrypted) || req.headers['x-forwarded-proto'] === 'https';
+}
+
+function getClientIp(req, trustProxy) {
+  const forwarded = trustProxy ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
+  return forwarded || req.socket.remoteAddress || 'unknown';
+}
+
+// Returns the logged-in user ({ id, email }) or null
+async function authenticate(req, repository) {
+  const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+
+  if (!token) {
+    return null;
+  }
+
+  const user = await repository.findUserBySession(hashToken(token), new Date().toISOString());
+  return user ? { id: user.id, email: user.email } : null;
+}
+
+async function startSession(req, res, repository, user, status) {
+  const { token, tokenHash } = createSessionToken();
+  await repository.createSession({
+    tokenHash,
+    userId: user.id,
+    expiresAt: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
+  });
+  repository.deleteExpiredSessions(new Date().toISOString()).catch((error) => console.error(error));
+
+  sendJson(res, status, { user: { id: user.id, email: user.email } }, {
+    'Set-Cookie': buildSessionCookie(token, { secure: isSecureRequest(req) }),
+  });
+}
+
+async function handleAuth(req, res, pathname, repository, context) {
+  const { limiter, trustProxy } = context;
+  const ip = getClientIp(req, trustProxy);
+
+  if (pathname === '/api/auth/me' && req.method === 'GET') {
+    const user = await authenticate(req, repository);
+    if (!user) {
+      throw new HttpError(401, 'Требуется вход.');
+    }
+    return sendJson(res, 200, { user });
+  }
+
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    if (token) {
+      await repository.deleteSession(hashToken(token));
+    }
+    res.writeHead(204, { 'Set-Cookie': buildClearCookie({ secure: isSecureRequest(req) }) });
+    return res.end();
+  }
+
+  if (pathname === '/api/auth/register' && req.method === 'POST') {
+    if (!limiter.hit(`ip:${ip}`)) {
+      throw new HttpError(429, 'Слишком много попыток. Повторите позже.');
+    }
+
+    const { email, password, error } = validateCredentials(await readJsonBody(req));
+    if (error) {
+      throw new HttpError(400, error);
+    }
+
+    const user = { id: crypto.randomUUID(), email, passwordHash: await hashPassword(password), createdAt: new Date().toISOString() };
+    if (!(await repository.createUser(user))) {
+      throw new HttpError(409, 'Пользователь с таким email уже существует.');
+    }
+
+    return startSession(req, res, repository, user, 201);
+  }
+
+  if (pathname === '/api/auth/login' && req.method === 'POST') {
+    const { email, password, error } = validateCredentials(await readJsonBody(req));
+    // Wrong format can never be a valid account, but keep the answer generic
+    if (error) {
+      throw new HttpError(401, 'Неверный email или пароль.');
+    }
+
+    const emailKey = `email:${email}`;
+    if (!limiter.hit(`ip:${ip}`) || !limiter.hit(emailKey)) {
+      throw new HttpError(429, 'Слишком много попыток. Повторите позже.');
+    }
+
+    const user = await repository.findUserByEmail(email);
+    const isValid = await verifyPassword(password, user ? user.passwordHash : await getDummyHash());
+    if (!user || !isValid) {
+      throw new HttpError(401, 'Неверный email или пароль.');
+    }
+
+    limiter.reset(emailKey);
+    return startSession(req, res, repository, user, 200);
+  }
+
+  throw new HttpError(pathname.startsWith('/api/auth/') ? 405 : 404, 'Маршрут не найден.');
+}
+
+async function handleApi(req, res, url, repository, context) {
   const { pathname } = url;
+
+  // Cross-site requests are never legitimate for this app (extra protection next to SameSite cookies)
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin) {
+    let originHost = null;
+    try {
+      originHost = new URL(req.headers.origin).host;
+    } catch (error) {
+      originHost = null;
+    }
+    if (originHost !== req.headers.host) {
+      throw new HttpError(403, 'Запрос с чужого сайта отклонён.');
+    }
+  }
+
+  if (pathname.startsWith('/api/auth/')) {
+    return handleAuth(req, res, pathname, repository, context);
+  }
+
+  const user = await authenticate(req, repository);
+  if (!user) {
+    throw new HttpError(401, 'Требуется вход.');
+  }
+
   const idMatch = pathname.match(/^\/api\/transactions\/([\w-]{1,64})$/);
 
   if (pathname === '/api/transactions' && req.method === 'GET') {
-    return sendJson(res, 200, await repository.list(parseFilters(url.searchParams)));
+    return sendJson(res, 200, await repository.list(user.id, parseFilters(url.searchParams)));
   }
 
   if (pathname === '/api/transactions' && req.method === 'POST') {
@@ -125,7 +262,7 @@ async function handleApi(req, res, url, repository) {
     }
 
     const row = toRow(value, crypto.randomUUID(), new Date().toISOString());
-    await repository.insert(row);
+    await repository.insert(user.id, row);
     return sendJson(res, 201, toResponse(row));
   }
 
@@ -149,12 +286,12 @@ async function handleApi(req, res, url, repository) {
     return sendJson(res, 200, {
       received: body.transactions.length,
       valid: rows.length,
-      imported: await repository.insertMany(rows),
+      imported: await repository.insertMany(user.id, rows),
     });
   }
 
   if (idMatch && req.method === 'DELETE') {
-    if (!(await repository.remove(idMatch[1]))) {
+    if (!(await repository.remove(user.id, idMatch[1]))) {
       throw new HttpError(404, 'Операция не найдена.');
     }
     res.writeHead(204);
@@ -189,6 +326,8 @@ function serveStatic(req, res, url) {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
   });
 
   if (req.method === 'HEAD') {
@@ -198,13 +337,19 @@ function serveStatic(req, res, url) {
   return fs.createReadStream(file).pipe(res);
 }
 
-function createApp(repository) {
+// options: { rateLimit: { limit, windowMs }, trustProxy }
+function createApp(repository, options = {}) {
+  const context = {
+    limiter: createRateLimiter(options.rateLimit ?? { limit: 20, windowMs: 15 * 60 * 1000 }),
+    trustProxy: Boolean(options.trustProxy),
+  };
+
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
 
       if (url.pathname.startsWith('/api/')) {
-        await handleApi(req, res, url, repository);
+        await handleApi(req, res, url, repository, context);
       } else {
         serveStatic(req, res, url);
       }

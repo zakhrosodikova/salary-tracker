@@ -27,6 +27,7 @@ const INCOME_CATEGORIES = [
 // 2. State Management
 const state = {
   transactions: [],
+  user: null,
 };
 
 // 3. Utility Functions
@@ -116,6 +117,14 @@ async function api(path, options = {}) {
     return null;
   }
 
+  // Session expired or not logged in: go to the login page
+  if (response.status === 401) {
+    location.replace('login.html');
+    const error = new Error('Требуется вход.');
+    error.isAuthRedirect = true;
+    throw error;
+  }
+
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -167,13 +176,40 @@ function showError(message) {
   banner.textContent = message;
 }
 
-// Returns true when transactions were loaded; on failure shows an error banner
+async function handleLogout() {
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+  } catch (error) {
+    console.warn('Logout request failed:', error);
+  }
+
+  location.replace('login.html');
+}
+
+// Shows who is logged in and wires the logout button; redirects to login.html without a session
+async function loadSession() {
+  const { user } = await api('/api/auth/me');
+  state.user = user;
+
+  const emailElement = document.getElementById('user-email');
+  emailElement.textContent = user.email;
+  emailElement.title = user.email;
+  document.getElementById('logout-button').addEventListener('click', handleLogout);
+}
+
+// Returns true when the user is logged in and transactions were loaded;
+// on failure redirects to the login page or shows an error banner
 async function loadTransactions() {
   try {
+    await loadSession();
     await migrateLegacyData();
     state.transactions = await api('/api/transactions');
     return true;
   } catch (error) {
+    if (error.isAuthRedirect) {
+      return false;
+    }
+
     console.error('Failed to load transactions:', error);
     showError('Не удалось загрузить данные. Убедитесь, что сервер запущен (npm start).');
     return false;

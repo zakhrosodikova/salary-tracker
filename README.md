@@ -20,6 +20,7 @@ npm start
 | `TURSO_DATABASE_URL`  | URL базы Turso (`libsql://...`). Если пусто — локальный файл     |
 | `TURSO_AUTH_TOKEN`    | Токен доступа к базе Turso (обязателен вместе с URL)            |
 | `PORT`                | Порт сервера, по умолчанию 3000                                 |
+| `TRUST_PROXY`         | `true` за обратным прокси (берёт IP из `X-Forwarded-For`)       |
 | `DB_FILE`             | Путь к локальной базе (только без `TURSO_DATABASE_URL`)         |
 
 Тесты: `npm test`.
@@ -46,14 +47,33 @@ npm start
 `TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN` в настройках окружения, команда запуска — `npm start`.
 Это обычный Node.js-сервер, для serverless-платформ (например, Vercel) его нужно адаптировать.
 
+## Аккаунты
+
+Регистрация и вход по email + пароль (от 8 символов). Пароли хранятся только в виде хеша scrypt,
+сессия — случайный токен в `HttpOnly`-cookie (`SameSite=Lax`, 30 дней; в базе лежит только его SHA-256).
+Каждый пользователь видит и меняет **только свои** операции. Попытки входа ограничены по частоте.
+
+**Старые данные.** Операции, созданные до появления аккаунтов (без владельца), достаются
+**первому** зарегистрированному аккаунту. Поэтому первую регистрацию на базе со старыми данными
+делайте сами — своим аккаунтом.
+
+За обратным прокси (Render, Railway, nginx) задайте `TRUST_PROXY=true`, чтобы лимит попыток считался по реальному IP,
+и отдавайте сайт по HTTPS — тогда cookie получает флаг `Secure`.
+
 ## API
+
+Все маршруты `/api/transactions*` и `/api/categories` требуют входа (иначе `401`).
 
 | Метод  | Путь                        | Описание                                                                 |
 |--------|-----------------------------|--------------------------------------------------------------------------|
-| GET    | `/api/transactions`         | Список (новые первыми). Фильтры: `month=YYYY-MM`, `type`, `category`, `search` |
+| POST   | `/api/auth/register`        | `{ email, password }` → 201, ставит cookie сессии; 409 если email занят  |
+| POST   | `/api/auth/login`           | `{ email, password }` → 200 + cookie; 401 при неверных данных, 429 при частых попытках |
+| POST   | `/api/auth/logout`          | Завершает сессию → 204                                                    |
+| GET    | `/api/auth/me`              | Текущий пользователь `{ user: { id, email } }` или 401                   |
+| GET    | `/api/transactions`         | Свои операции (новые первыми). Фильтры: `month=YYYY-MM`, `type`, `category`, `search` |
 | POST   | `/api/transactions`         | Создать: `{ type, amount, category, date, note? }` → 201                  |
-| DELETE | `/api/transactions/:id`     | Удалить → 204, или 404                                                    |
-| POST   | `/api/transactions/import`  | Импорт массива `{ transactions: [...] }` (дубликаты по `id` пропускаются) |
+| DELETE | `/api/transactions/:id`     | Удалить свою операцию → 204, или 404                                      |
+| POST   | `/api/transactions/import`  | Импорт массива `{ transactions: [...] }` в свой аккаунт (дубликаты по `id` пропускаются) |
 | GET    | `/api/categories`           | Допустимые категории доходов и расходов                                   |
 
 Суммы хранятся в базе целыми копейками (`amount_cents`), в API отдаются в рублях.
@@ -61,9 +81,9 @@ npm start
 ## Структура
 
 ```
-server/   index.js (запуск), app.js (маршруты, статика), db.js (libSQL: Turso / файл), config.js, validation.js, categories.js
+server/   index.js (запуск), app.js (маршруты, статика), auth.js (пароли, сессии), db.js (libSQL: Turso / файл), config.js, validation.js, categories.js
 scripts/  migrate-to-turso.js (перенос локальной базы в Turso)
-public/   index.html, transactions.html, analytics.html, *.js, styles.css
+public/   index.html, transactions.html, analytics.html, login.html, register.html, *.js, styles.css
 test/     api.test.js
 ```
 
